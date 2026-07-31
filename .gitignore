@@ -1,0 +1,48 @@
+# =================================================================
+# GLOBAL SECRETS & ENVIRONMENT
+# =================================================================
+.env
+**/.env
+
+# =================================================================
+# Backups
+# =================================================================
+*.tar.gz
+*.gz
+*.zip
+
+# =================================================================
+# DOCKER & DEVOPS
+# =================================================================
+
+# Ignora tutti i dati persistenti nei volumi locali.
+# La struttura delle cartelle è preservata tramite i file .keep
+Docker/Data/*
+
+# Ignora cartelle temporanee e di build di DevOps
+DevOps/tmp/
+DevOps/update/
+DevOps/old_volumes_backup/
+
+# Ignora i log
+logs/
+*.log
+
+
+# =================================================================
+# EDITOR & OS
+# =================================================================
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.DS_Store
+Thumbs.db
+
+# =================================================================
+# UTILITIES & TESTING
+# =================================================================
+Utilities/
+*.http

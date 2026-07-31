@@ -1,0 +1,83 @@
+-- Creazione dello Schema dedicato
+CREATE SCHEMA IF NOT EXISTS :"thalamus_schema";
+
+-- 1. REGISTRY & STATE BLACKBOARD (Il cuore del Talamo)
+-- Unione della gestione contesti con la Lavagna di Stato JSONB
+CREATE TABLE :"thalamus_schema".contexts (
+    id SERIAL PRIMARY KEY,
+    context_key VARCHAR(50) UNIQUE NOT NULL,
+    -- es. 'prj_backend_api'
+    context_name VARCHAR(255) NOT NULL,
+    qdrant_collection VARCHAR(255),
+    -- Collezione episodica associata
+    -- LAVAGNA DI STATO (Contratti di Dipendenza)
+    -- Include: active_contracts, db_schema, existing_components, current_task
+    state_blackboard JSONB NOT NULL DEFAULT '{
+        "active_contracts": [],
+        "db_schema": {},
+        "existing_components": [],
+        "current_task": ""
+    }' :: jsonb,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. SESSION MANAGER
+-- Collega i session_id dei client (VS Code/OpenWebUI) ai contesti
+CREATE TABLE :"thalamus_schema".sessions (
+    session_id VARCHAR(255) PRIMARY KEY,
+    -- ID nativo del client
+    context_id INTEGER REFERENCES :"thalamus_schema".contexts(id) ON DELETE CASCADE,
+    user_id VARCHAR(100),
+    last_topic_tag VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. CHAT LOGS & IDEMPOTENCY (Memoria e Filtro Entropia)
+CREATE TABLE :"thalamus_schema".chat_logs (
+    message_id VARCHAR(255) PRIMARY KEY,
+    -- Idempotenza garantita dal client
+    session_id VARCHAR(255) REFERENCES :"thalamus_schema".sessions(session_id) ON DELETE CASCADE,
+    role VARCHAR(20) CHECK (role IN ('user', 'assistant', 'system')),
+    content TEXT NOT NULL,
+    -- Metadati per il Talamo
+    topic_tag VARCHAR(50),
+    -- Per Topic Routing
+    gravity_score FLOAT DEFAULT 1.0,
+    -- Per Gravity RAG (0.0 = dimenticato)
+    token_count INTEGER,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. CONFIGURAZIONE GLOBALE (Basata su rag_config [1])
+CREATE TABLE :"thalamus_schema".system_config (
+    key VARCHAR(50) PRIMARY KEY,
+    value JSONB NOT NULL,
+    description TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- INDICI PER PERFORMANCE
+CREATE INDEX idx_logs_session ON :"thalamus_schema".chat_logs(session_id);
+
+CREATE INDEX idx_logs_topic ON :"thalamus_schema".chat_logs(topic_tag);
+
+CREATE INDEX idx_context_key ON :"thalamus_schema".contexts(context_key);
+
+-- Trigger per l'aggiornamento automatico dei timestamp (opzionale ma consigliato)
+CREATE OR REPLACE FUNCTION :"thalamus_schema".update_timestamp() RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = CURRENT_TIMESTAMP;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_update_contexts BEFORE
+UPDATE
+    ON :"thalamus_schema".contexts FOR EACH ROW EXECUTE FUNCTION :"thalamus_schema".update_timestamp();
+
+CREATE TRIGGER trg_update_sessions BEFORE
+UPDATE
+    ON :"thalamus_schema".sessions FOR EACH ROW EXECUTE FUNCTION :"thalamus_schema".update_timestamp();
