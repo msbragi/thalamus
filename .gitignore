@@ -11,6 +11,7 @@
 *.gz
 *.zip
 
+Tests/*
 # =================================================================
 # DOCKER & DEVOPS
 # =================================================================
@@ -23,6 +24,7 @@ Docker/Data/*
 DevOps/tmp/
 DevOps/update/
 DevOps/old_volumes_backup/
+
 
 # Ignora i log
 logs/

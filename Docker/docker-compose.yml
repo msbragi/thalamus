@@ -9,7 +9,7 @@ services:
     ports:
       - "${QDRANT_PORT_HTTP:-6333}:6333"
     volumes:
-      - ./Data/qdrant:/qdrant/storage # Mappato sulla tua cartella Data
+      - ./Data/qdrant:/qdrant/storage
     networks:
       - thalamus_net
     restart: unless-stopped
@@ -24,52 +24,99 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - ./Data/postgres:/var/lib/postgresql/data
-      - ./Config/postgres/init:/docker-entrypoint-initdb.d/:ro 
+      - ./Config/postgres/init:/docker-entrypoint-initdb.d/:ro
     environment:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB}
+      # Thalamus DB
+      - THALAMUS_DB_NAME=${THALAMUS_DB_NAME}
       - THALAMUS_DB_USER=${THALAMUS_DB_USER}
       - THALAMUS_DB_PASSWORD=${THALAMUS_DB_PASSWORD}
-      - THALAMUS_DB_NAME=${THALAMUS_DB_NAME}
       - THALAMUS_DB_SCHEMA=${THALAMUS_DB_SCHEMA}
-      - DB_POSTGRESDB_USER=${DB_POSTGRESDB_USER}
-      - DB_POSTGRESDB_PASSWORD=${DB_POSTGRESDB_PASSWORD}
-      - DB_POSTGRESDB_DATABASE=${DB_POSTGRESDB_DATABASE}
-      - DB_POSTGRESDB_SCHEMA=${DB_POSTGRESDB_SCHEMA}      
+      # Litellm DB
+      - LITELLM_DB_NAME=${LITELLM_DB_NAME}
+      - LITELLM_DB_USER=${LITELLM_DB_USER}
+      - LITELLM_DB_PASSWORD=${LITELLM_DB_PASSWORD}
+      - LITELLM_DB_SCHEMA=${LITELLM_DB_SCHEMA}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - thalamus_net
     restart: unless-stopped
 
   # ============================================
-  # WORKFLOW AUTOMATION - L'Orchestratore
+  # INFERENCE GATEWAY - LiteLLM Proxy
   # ============================================
-  n8n:
-    image: n8nio/n8n:latest
-    container_name: thalamus_n8n
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: thalamus_litellm
     ports:
-      - "${N8N_PORT:-5678}:5678"
-    environment:
-      - N8N_BASIC_AUTH_ACTIVE=true
-      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER}
-      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD}
-      - DB_TYPE=postgresdb
-      - DB_POSTGRESDB_DATABASE=${DB_POSTGRESDB_DATABASE}
-      - DB_POSTGRESDB_SCHEMA=${DB_POSTGRESDB_SCHEMA}
-      - DB_POSTGRESDB_HOST=postgresdb
-      - DB_POSTGRESDB_PORT=5432
-      - DB_POSTGRESDB_USER=${DB_POSTGRESDB_USER}
-      - DB_POSTGRESDB_PASSWORD=${DB_POSTGRESDB_PASSWORD}
-      - N8N_UNVERIFIED_PACKAGES_ENABLED=${N8N_UNVERIFIED_PACKAGES_ENABLED}
-      - N8N_RUNNERS_TASK_TIMEOUT=${N8N_RUNNERS_TASK_TIMEOUT}
-      - N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES=${N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES}
-      - N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES=${N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES}
+      - "${LITELLM_PORT:-4000}:4000"
     volumes:
-      - ./Data/n8n:/home/node/.n8n
+      - ./Config/litellm:/app/config:ro
+    environment:
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+      - DATABASE_URL=${LITELLM_DB_URL}
+      - DISABLE_SCHEMA_UPDATE=${LITELLM_SCHEMA_UPDATE:-false}
+      - LITELLM_UI_USERNAME=${LITELLM_UI_USERNAME}
+      - LITELLM_UI_PASSWORD=${LITELLM_UI_PASSWORD}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - THALAMUS_URL=http://thalamus:8000
+    command: ["--config", "/app/config/config.yaml", "--port", "4000"]
     networks:
       - thalamus_net
     depends_on:
-      - postgresdb
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ============================================
+  # MICROSERVICE - Core Agent (Thalamus)
+  # Invocato dal guardrail LiteLLM (pre_call/post_call), non da MCP.
+  # ============================================
+  thalamus:
+    build:
+      context: ../Api
+      dockerfile: Dockerfile
+    container_name: thalamus_agent
+    ports:
+      - "${THALAMUS_PORT:-8000}:8000"
+    environment:
+      - DATABASE_URL=postgresql://${THALAMUS_DB_USER}:${THALAMUS_DB_PASSWORD}@postgresdb:5432/${THALAMUS_DB_NAME}
+      - THALAMUS_DB_SCHEMA=${THALAMUS_DB_SCHEMA}
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+    networks:
+      - thalamus_net
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    restart: unless-stopped
+
+  # ============================================
+  # DASHBOARD - UI di Gestione Thalamus
+  # ============================================
+  dashboard:
+    image: nginx:alpine
+    container_name: thalamus_dashboard
+    ports:
+      - "${DASHBOARD_PORT:-3000}:80"
+    volumes:
+      - ../Dashboard:/usr/share/nginx/html:ro
+      - ./Config/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - thalamus_net
+    depends_on:
+      - litellm
+      - thalamus
     restart: unless-stopped
 
 networks:
