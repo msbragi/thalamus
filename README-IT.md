@@ -1,63 +1,86 @@
-# 🧠 Thalamus: LLM Context Orchestrator & Cognitive Exoskeleton
+# 🧠 Thalamus: Orchestratore di Contesto LLM & Esoscheletro Cognitivo
 
-**Smetti di inviare il "brodo di token". Inizia a orchestrare flussi cognitivi ad alta densità basati su Contratti di Dipendenza.**
-
----
-
-## 🚀 Il Problema: Sovraccarico del Contesto e "Lost in the Middle"
-Le attuali integrazioni con gli LLM (VS Code Copilot, OpenWebUI, ecc.) soffrono di un difetto strutturale: inviano l'intera cronologia della chat (il "brodo") a ogni richiesta. Questo comporta:
-* **Effetto "Lost in the Middle":** I modelli perdono la concentrazione sulle informazioni cruciali, annegate nel rumore conversazionale.
-* **Allucinazioni Incrociate:** La logica SQL contamina i suggerimenti CSS perché il sistema manca di "compartimenti stagni".
-* **Latenza e Costi:** Token sprecati inviando cronologie irrilevanti o entropia conversazionale.
+**Smetti di inviare il "minestrone di token". Inizia a orchestrare flussi cognitivi ad alta densità basati sulla Ricostruzione Attiva del Prompt.**
 
 ---
 
-## 💡 La Soluzione: Un "Talamo" per l'IA
-**Thalamus** non è un semplice proxy. È un **Filtro Attivo (Demultiplexer)** integrato direttamente con **LiteLLM** tramite hook. Emula il processo cognitivo di un Senior Engineer: invece di cercare di ricordare tutto, il sistema è progettato per **filtrare attivamente e dimenticare**.
-
-### Concetti Chiave
-* **LiteLLM Gateway:** Il punto di ingresso centrale. Standardizza le chiamate API, gestisce la comunicazione con i client (VS Code, OpenWebUI) e si occupa del prompt caching.
-* **Thalamus Core (Pre/Post Hooks):** Un microservizio leggero che intercetta i payload. "Sgrassa" il brodo di token, inietta il contesto e apprende dalla risposta.
-* **Lavagna di Stato (Postgres + JSONB):** Un registro persistente di **Contratti di Dipendenza** (firme API, schemi DB, task attivi). L'LLM consulta lo *stato corrente*, non la cronologia grezza.
-* **Memoria Episodica (Qdrant RAG):** Recupero semantico della cronologia solo quando pertinente al contesto attivo, filtrato per `topic_tag`.
-* **Gravity RAG:** Un sistema di **decadimento radioattivo** per la memoria. I messaggi a basso valore (typo, small talk) perdono "peso" nel tempo e svaniscono dal contesto.
+### ⚠️ Stato del Progetto: Work In Progress (Flusso logico testato)
+*Thalamus è attualmente un concetto open-source altamente sperimentale. **L'infrastruttura di orchestrazione (FastAPI, Postgres, Qdrant e LiteLLM) è interamente strutturata e containerizzata tramite Docker, ma al momento è stato validato esclusivamente il flusso logico di comunicazione.** Non è ancora un assistente pronto all'uso per la produzione quotidiana. Stiamo attivamente sviluppando i loop cognitivi principali dell'agente e la sincronizzazione delle modifiche di stato sulla lavagna (blackboard).*
 
 ---
 
-## 🛠 Stack Architetturale (Docker Compose)
-* **Gateway:** [LiteLLM](https://github.com/BerriAI/litellm) (Standardizzazione, streaming e prompt caching).
-* **Core Agent:** Microservizio (Python/Go) che implementa la logica di pre/post-hook.
-* **Database:** [Postgres](https://www.postgresql.org/) (Gestione dello stato tramite JSONB, sessioni e log delle chat).
-* **Vector Store:** [Qdrant](https://qdrant.tech/) (Memoria episodica a lungo termine).
-* **Dashboard:** UI statica HTML/JS servita da Nginx per l'amministrazione, il controllo dei log e la gestione delle regole.
+## 🚀 Il Problema: Context Overflow & "Lost in the Middle"
+
+Le attuali integrazioni LLM-IDE (VS Code Copilot, Continue, OpenWebUI) soffrono di un difetto strutturale: trattano la context window dell'LLM come se fosse un disco rigido invece della RAM. Ogni singola query invia oltre **150KB+ di "Minestrone di Token"** non strutturato (system prompt ridondanti, definizioni statiche di strumenti, cronologia di chat grezza e alberi di directory mastodontici).
+
+Questo approccio causa:
+*   **Effetto "Lost in the Middle":** I modelli perdono precisione chirurgica sui dettagli del codice perché annegati nel rumore conversazionale.
+*   **Alta Latenza di Prefill:** Devastante per gli sviluppatori che eseguono modelli locali (come DeepSeek-R1 o Llama-3) su hardware dedicato a memoria unificata (es. AMD Strix Halo), dove la VRAM e la larghezza di banda della memoria sono risorse preziose.
+*   **Interferenza Semantica:** La pura ricerca vettoriale (RAG) è matematicamente incline a falsi richiami e inquinamento del contesto (es. stili UI che inquinano la logica SQL del backend) sotto carico.
 
 ---
 
-## 🏃‍♂️ Flusso Operativo della Pipeline
+## 💡 La Soluzione: Un Gateway Cognitivo Attivo
 
-### 1. Pre-Hook (Sgrassatore e Iniezione dello Stato)
-Quando un client (es. VS Code) invia un payload:
-1. **Verifica Idempotenza:** Thalamus controlla il `message_id` in Postgres. Se esiste, restituisce la risposta memorizzata nella cache, evitando chiamate ridondanti all'LLM.
-2. **Sgrassaggio Deterministico ("Sgrassatore"):** Rimuove il massiccio boilerplate XML (`<instructions>`, `<skills>`) usando regole Regex caricate dinamicamente da `system_config`.
-3. **Iniezione della Lavagna di Stato:** Recupera la `state_blackboard` attiva per la sessione e la inietta come oggetto di stato denso nel system prompt.
-4. **Topic Routing:** Interroga Qdrant filtrando esclusivamente per le memorie episodiche che corrispondono al `topic_tag` corrente (es. backend, database, frontend).
+**Thalamus** agisce come un gateway cognitivo attivo e indipendente posizionato tra il client IDE e il motore di inferenza. Ispirato al talamo del cervello umano — che filtra e regola gli input sensoriali prima che raggiungano la corteccia — questo sistema è progettato per **selezionare, strutturare e dimenticare attivamente**.
 
-### 2. Post-Hook (Estrazione dello Stato e Apprendimento)
-Una volta che l'LLM ha generato una risposta:
-1. **Estrazione dei Contratti:** Thalamus analizza l'output dell'assistente per identificare i nuovi contratti architetturali stabiliti (schemi modificati, nuove dipendenze, task aggiornati).
-2. **Aggiornamento della Lavagna di Stato:** I fatti estratti vengono salvati nel JSONB della `state_blackboard` in Postgres.
-3. **Log e Decadimento (Decay):** Il messaggio viene archiviato in `chat_logs` con il calcolo del `token_count` reale e un `gravity_score` iniziale per regolarne il decadimento futuro.
+![Pipeline](thalamus_flow.png)
 
----
 
-## 📊 Punti Chiave dello Schema Database
-Thalamus si basa su uno schema relazionale e stateful (`thalamus_schema`):
-* **`contexts`:** Memorizza la `state_blackboard` (JSONB) contenente contratti attivi e schemi.
-* **`sessions`:** Associa le singole sessioni client ai rispettivi domini architetturali.
-* **`chat_logs`:** Gestisce la cronologia delle conversazioni, le metriche dei token e il `gravity_score`.
-* **`system_config`:** Memorizza i pattern Regex dinamici per lo Sgrassatore, permettendo di aggiornare le regole al volo senza ricompilare il microservizio.
+### Pilastri Architetturali
+
+1.  **Tabula Rasa (Ricostruzione Attiva del Prompt):** Invece di ripulire passivamente i payload del client con fragili regole regex, Thalamus intercetta la chiamata API, scarta interamente il boilerplate specifico del vendor e ricostruisce un prompt immacolato da zero.
+2.  **Lavagna di Stato (State Blackboard in Postgres + JSONB):** Un registro persistente e centralizzato che memorizza i "Contratti di Dipendenza" attivi (schemi DB verificati, contratti API attivi, task corrente e file di lavoro). L'LLM legge uno snapshot deterministico dello stato del progetto, non la caotica cronologia di come ci è arrivato.
+3.  **Memoria Episodica (Qdrant Vector DB via Topic Routing):** I log storici vengono vettorializzati e recuperati dinamicamente. Il recupero è rigorosamente isolato tramite `topic_tag` (es. `#database`, `#frontend`), garantendo zero contaminazione incrociata del contesto.
+4.  **Sgrassatore Flessibile (Opzionale):** Un parser di payload non obbligatorio estrae blocchi di codice selezionati dallo sviluppatore o file di riferimento, senza interrompere la pipeline se gli aggiornamenti del client rompono la struttura XML proprietaria.
+5.  **Gravity RAG:** Una formula matematica di decadimento radioattivo applicata ai log di sessione. I messaggi banali della chat (refusi, convenevoli) perdono peso contestuale nel tempo e vengono sfrattati dalla cronologia attiva.
 
 ---
 
-## ⚙️ Configurazione e Portabilità
-Poiché le regole dello sgrassatore e le definizioni di routing sono esternalizzate in `system_config`, il microservizio Thalamus Core rimane completamente agnostico. Puoi passare da modelli cloud a modelli locali on-premise (come DeepSeek su Ollama) in modo trasparente.
+## 🛠 Tech Stack
+
+*   **Runtime:** [FastAPI](https://fastapi.tiangolo.com/) (Middleware Python asincrono ad alte prestazioni).
+*   **API Gateway:** [LiteLLM](https://github.com/BerriAI/litellm) (Proxy agnostico che gestisce il routing multi-provider e gli endpoint standardizzati degli hook).
+*   **Stato & Log:** [PostgreSQL](https://www.postgresql.org/) (Stati delle transazioni JSONB, caching per idempotenza e log sliding-window).
+*   **Vector Database:** [Qdrant](https://qdrant.tech/) (Database vettoriale veloce per la memoria episodica con filtraggio dei metadati).
+*   **Inference Target:** Ollama / Llama.cpp (ottimizzato per deploy locale).
+
+---
+
+## 🛠 Pattern Tecnici Chiave
+
+### 1. Idempotenza e Sicurezza dello Stato
+Mappiamo il `message_id` nativo del client IDE come **Primary Key** in PostgreSQL e come **Point ID** in Qdrant. Questo garantisce zero inquinamento dello stato o operazioni duplicate in caso di retry di rete dovuto a timeout.
+
+### 2. Contratti di Dipendenza (Stato Attivo)
+L'LLM non ha bisogno di analizzare 50 messaggi per comprendere il tuo stack attivo. Riceve un'iniezione pulita di un oggetto JSON nel suo system prompt:
+```json
+{
+  "active_contracts": ["UserDTO", "AuthService"],
+  "db_schema_entities": ["users", "sessions"],
+  "current_focus": "Rifattorizzazione logica JWT"
+}
+```
+
+### 3. Ciclo Bidirezionale degli Hook
+
+    Pre-Hook: Interceetta il payload del client, valida l'idempotenza, recupera la blackboard attiva, interroga la memoria episodica e compila il prompt denso.
+
+    Post-Hook: Ascolta la risposta dell'LLM, esegue il parsing del blocco contratto <thalamus_update>, applica patch JSONB atomiche su PostgreSQL e logga il turno di chat sgrassato.
+
+🏃 Primi Passi (In Fase di Sviluppo)
+Attualmente forniamo una configurazione Docker-Compose per avviare l'intera rete isolata:
+
+    Clona il repository:
+    Costruisci e avvia il database, il vector store e il microservizio FastAPI:
+    Configura il tuo client locale (es. Continue in VS Code) per puntare all'endpoint proxy del gateway LiteLLM.
+
+🤝 Contribuire
+Siamo alla ricerca di sviluppatori, ingegneri AI e architetti software appassionati di ottimizzazione locale di LLM e architetture cognitive. Le aree di ricerca attive e i task aperti includono:
+
+    Curve di decadimento Gravity RAG: Implementare la logica matematica dietro il decadimento dei log.
+    Risoluzione dei conflitti sulla Blackboard: Progettare guardrail simbolici per impedire all'LLM di scrivere configurazioni corrotte nello stato JSONB.
+    
+    Prompt Tuning Multi-Modello: Sviluppare configurazioni di sistema dinamiche su DB per specifiche architetture locali (es. ottimizzare l'aderenza ai contratti per DeepSeek-R1 vs Llama-3).
+
+Consulta le nostre Linee Guida per i Collaboratori o apri una Issue per unirti al dibattito architetturale.
