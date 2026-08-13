@@ -63,24 +63,35 @@ L'LLM non ha bisogno di analizzare 50 messaggi per comprendere il tuo stack atti
 ```
 
 ### 3. Ciclo Bidirezionale degli Hook
+*   **Pre-Hook:** Intercetta il payload del client, valida l'idempotenza, recupera la blackboard attiva, interroga la memoria episodica e compila il prompt denso.
+*   **Post-Hook:** Ascolta la risposta dell'LLM, esegue il parsing del blocco contratto `<thalamus_update>`, applica patch JSONB atomiche su PostgreSQL e logga il turno di chat sgrassato.
 
-    Pre-Hook: Interceetta il payload del client, valida l'idempotenza, recupera la blackboard attiva, interroga la memoria episodica e compila il prompt denso.
+---
 
-    Post-Hook: Ascolta la risposta dell'LLM, esegue il parsing del blocco contratto <thalamus_update>, applica patch JSONB atomiche su PostgreSQL e logga il turno di chat sgrassato.
+## 🏃 Primi Passi (In Fase di Sviluppo)
 
-🏃 Primi Passi (In Fase di Sviluppo)
 Attualmente forniamo una configurazione Docker-Compose per avviare l'intera rete isolata:
 
-    Clona il repository:
-    Costruisci e avvia il database, il vector store e il microservizio FastAPI:
-    Configura il tuo client locale (es. Continue in VS Code) per puntare all'endpoint proxy del gateway LiteLLM.
+1. Clona il repository:
+   ```bash
+   git clone https://github.com/msbragi/thalamus.git
+   cd thalamus
+   ```
+2. Costruisci e avvia il database, il vector store e il microservizio FastAPI:
+   ```bash
+   docker-compose up --build
+   ```
+3. Configura il tuo client locale (es. Continue in VS Code) per puntare all'endpoint proxy del gateway LiteLLM.
+
+---
 
 🤝 Contribuire
 Siamo alla ricerca di sviluppatori, ingegneri AI e architetti software appassionati di ottimizzazione locale di LLM e architetture cognitive. Le aree di ricerca attive e i task aperti includono:
 
-    Curve di decadimento Gravity RAG: Implementare la logica matematica dietro il decadimento dei log.
-    Risoluzione dei conflitti sulla Blackboard: Progettare guardrail simbolici per impedire all'LLM di scrivere configurazioni corrotte nello stato JSONB.
-    
-    Prompt Tuning Multi-Modello: Sviluppare configurazioni di sistema dinamiche su DB per specifiche architetture locali (es. ottimizzare l'aderenza ai contratti per DeepSeek-R1 vs Llama-3).
+- Curve di decadimento Gravity RAG: Implementare la logica matematica dietro il decadimento dei log.
+- Risoluzione dei conflitti sulla Blackboard: Progettare guardrail simbolici per impedire all'LLM di scrivere configurazioni corrotte nello stato JSONB.
+- Prompt Tuning Multi-Modello: Sviluppare configurazioni di sistema dinamiche su DB per specifiche architetture locali (es. ottimizzare l'aderenza ai contratti per DeepSeek-R1 vs Llama-3).
+
+---
 
 Consulta le nostre Linee Guida per i Collaboratori o apri una Issue per unirti al dibattito architetturale.

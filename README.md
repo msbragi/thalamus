@@ -64,27 +64,37 @@ The LLM does not need to parse 50 messages to understand your active stack. It r
 ```
 
 ### 3. Bidirectional Hook Cycle
+*   **Pre-Hook:** Intercepts client payload, validates idempotency, fetches active blackboard, queries episodic memory, and compiles the dense prompt.
+*   **Post-Hook:** Listens to LLM response, parses the `<thalamus_update>` contract block, applies atomic JSONB patches to PostgreSQL, and logs the cleaned chat turn.
 
-    Pre-Hook: Intercepts client payload, validates idempotency, fetches active blackboard, queries episodic memory, and compiles the dense prompt.
+---
 
-    Post-Hook: Listens to LLM response, parses the <thalamus_update> contract block, applies atomic JSONB patches to PostgreSQL, and logs the cleaned chat turn.
+## 🏃 Getting Started (Under Development)
 
-🏃 Getting Started (Under Development)
 We currently provide a Docker-Compose configuration to spin up the entire isolated network:
 
-    Clone the repository:
-    Build and launch the database, vector store, and FastAPI microservice:
-    Configure your local client (e.g., Continue in VS Code) to point to the LiteLLM gateway proxy endpoint.
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/msbragi/thalamus.git
+   cd thalamus
+   ```
+2. Build and launch the database, vector store, and FastAPI microservice:
+   ```bash
+   docker-compose up --build
+   ```
+3. Configure your local client (e.g., Continue in VS Code) to point to the LiteLLM gateway proxy endpoint.
+
+---
 
 🤝 Contributing
 We are looking for developers, AI engineers, and system architects passionate about local LLM optimization and cognitive architectures. Outstanding areas of research and active tasks include:
 
-    Gravity RAG decay curves: Implementing the math behind log decay.
-    Blackboard conflict resolution: Designing symbolic guardrails to prevent the LLM from writing corrupt configurations to the JSONB state.
-    
-    Multi-Model Prompt Tuning: Developing dynamic DB-based system configurations for specific local architectures (e.g., tuning contract adherence specifically for DeepSeek-R1 vs Llama-3).
+- Gravity RAG decay curves: Implementing the math behind log decay.
+- Blackboard conflict resolution: Designing symbolic guardrails to prevent the LLM from writing corrupt configurations to the JSONB state.
+- Multi-Model Prompt Tuning: Developing dynamic DB-based system configurations for specific local architectures (e.g., tuning contract adherence specifically for DeepSeek-R1 vs Llama-3).
+
+---
 
 Check out our Contribution Guidelines or open an Issue to join the architectural debate.
-
 
 ---
