@@ -28,6 +28,10 @@ model_list:
       model: openai/gemma4
       api_base: http://192.168.0.237:12345/v1
       api_key: "none"
+    model_info:
+      max_tokens: 4096
+      max_input_tokens: 16384
+      max_output_tokens: 4096
 
   # --- LM Studio (locale, API OpenAI-compatible) ---
   # - model_name: lms-gemma4
