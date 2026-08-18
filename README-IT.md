@@ -94,4 +94,4 @@ Siamo alla ricerca di sviluppatori, ingegneri AI e architetti software appassion
 
 ---
 
-Consulta le nostre Linee Guida per i Collaboratori o apri una Issue per unirti al dibattito architetturale.
+Consulta le nostre [Linee Guida](CONTRIBUTING.md) per i Collaboratori o apri una Issue per unirti al dibattito architetturale.

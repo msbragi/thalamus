@@ -95,6 +95,6 @@ We are looking for developers, AI engineers, and system architects passionate ab
 
 ---
 
-Check out our Contribution Guidelines or open an Issue to join the architectural debate.
+Check out our [Contribution Guidelines](CONTRIBUTING.md) or open an Issue to join the architectural debate.
 
 ---
